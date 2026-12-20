@@ -112,10 +112,10 @@
       <!-- Prompt shortcuts -->
       <div class="px-4 py-2 border-t border-gray-50 flex flex-wrap gap-1.5">
         {% set shortcuts = [
-          ("Strengthen my summary", "Rewrite my summary to be stronger for Senior PM roles"),
+          ("Strengthen my summary", "Rewrite my summary to be stronger for Staff ML Platform and ML engineering manager roles"),
           ("Add missing keywords", "Which missing keywords can I add naturally to my existing bullets?"),
           ("Quantify bullets", "Which bullets can be strengthened with metrics or numbers?"),
-          ("Overall feedback", "Give me honest overall feedback on this resume for a Senior PM role"),
+          ("Overall feedback", "Give me honest overall feedback on this resume for Staff ML Platform and ML engineering manager roles"),
         ] %}
         {% for label, prompt in shortcuts %}
         <button onclick="setPrompt('{{ prompt }}')"
@@ -224,7 +224,7 @@ document.getElementById('inline-dismiss-btn').addEventListener('click', () => {
 document.getElementById('inline-suggest-btn').addEventListener('click', async () => {
   const selected = inlineBar.dataset.selected;
   const instruction = document.getElementById('inline-instruction').value.trim()
-    || 'Improve this for a product manager resume';
+    || 'Improve this resume bullet';
   const btn = document.getElementById('inline-suggest-btn');
   btn.textContent = '…';
   btn.disabled = true;

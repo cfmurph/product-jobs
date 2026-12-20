@@ -1,4 +1,4 @@
-"""Resume parser: extracts text and product-relevant keywords from PDF/DOCX files."""
+"""Resume parser: extracts text and skill keywords from PDF/DOCX files."""
 import os
 import re
 import shutil
@@ -16,29 +16,8 @@ except ImportError:
 
 RESUME_DIR = Path(__file__).parent.parent.parent / "data" / "resumes"
 
-# Product management keywords to look for / score against
-PRODUCT_KEYWORDS: list[str] = [
-    # Roles & seniority
-    "product manager", "product management", "product lead", "product owner",
-    "product strategy", "product roadmap", "product vision",
-    # Discovery / research
-    "user research", "customer discovery", "user interviews", "usability testing",
-    "a/b testing", "experimentation", "data-driven",
-    # Execution
-    "agile", "scrum", "kanban", "sprint", "backlog", "prioritization",
-    "go-to-market", "gtm", "launch", "mvp", "okr", "kpi", "metrics",
-    # Technical
-    "api", "sql", "data analysis", "analytics", "bi", "tableau", "looker",
-    "machine learning", "ai", "ml", "python", "technical product manager",
-    # Design / UX
-    "ux", "ui", "design thinking", "figma", "prototyping", "wireframe",
-    # Domains relevant to product roles
-    "saas", "b2b", "b2c", "marketplace", "platform", "mobile", "web",
-    "fintech", "healthtech", "edtech", "enterprise", "consumer",
-    # Leadership
-    "cross-functional", "stakeholder", "executive", "leadership",
-    "team management", "mentoring",
-]
+# Same taxonomy the job skill extractor uses, so gap analysis compares like with like.
+from src.classifier.skills import ALL_SKILLS as RESUME_KEYWORDS
 
 
 def _extract_text_pdf(filepath: str) -> str:
@@ -89,10 +68,10 @@ def extract_text(filepath: str) -> str:
 
 def extract_keywords(text: str, extra_keywords: list[str] | None = None) -> list[str]:
     """
-    Return the subset of PRODUCT_KEYWORDS (plus any extras) that appear in the text.
+    Return the subset of RESUME_KEYWORDS (plus any extras) that appear in the text.
     Case-insensitive whole-phrase matching.
     """
-    keywords = PRODUCT_KEYWORDS[:]
+    keywords = RESUME_KEYWORDS[:]
     if extra_keywords:
         keywords.extend(k.lower() for k in extra_keywords)
 

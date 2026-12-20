@@ -114,10 +114,7 @@ def get_stats_by_level() -> list[dict]:
     try:
         levels = [r[0] for r in session.query(Job.level).distinct().all() if r[0]]
         rows = []
-        level_order = [
-            "APM", "PM", "Senior PM", "Staff PM", "Principal PM",
-            "Group PM", "Director", "VP", "CPO", "TPM", "Unknown",
-        ]
+        from src.classifier.level import LEVELS as level_order
         for level in sorted(levels, key=lambda l: level_order.index(l) if l in level_order else 99):
             applied = session.query(Job).filter(
                 Job.level == level,

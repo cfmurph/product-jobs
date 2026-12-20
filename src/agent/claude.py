@@ -36,9 +36,13 @@ def _client():
         return None
 
 
-# Fast / cheap model for suggestions — upgrade to claude-sonnet-4-5 for richer output
-_FAST_MODEL = "claude-haiku-4-5-20251001"
-_SMART_MODEL = "claude-sonnet-4-5-20250929"
+_FAST_MODEL = "claude-haiku-5-5"
+_SMART_MODEL = "claude-sonnet-5-5"
+
+
+def _text(msg) -> str:
+    """Join the text blocks; current models may put a thinking block first."""
+    return "".join(b.text for b in msg.content if b.type == "text")
 
 
 def is_available() -> bool:
@@ -88,7 +92,7 @@ def suggest_resume_edits(
     missing_str = ", ".join(missing_skills) if missing_skills else "none"
     have_str = ", ".join(have_skills) if have_skills else "none"
 
-    prompt = f"""You are a product management career coach helping a candidate improve their resume.
+    prompt = f"""You are a career coach for ML platform and engineering leadership roles helping a candidate improve their resume.
 
 ## Job
 Title: {job_title}
@@ -144,10 +148,10 @@ Respond in this exact JSON format (no markdown, raw JSON only):
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=1500,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = msg.content[0].text.strip()
+        raw = _text(msg).strip()
         # Strip markdown code fences if present
         if raw.startswith("```"):
             raw = raw.split("```")[1]
@@ -200,10 +204,10 @@ Respond in this exact JSON (raw, no markdown):
     try:
         msg = client.messages.create(
             model=_FAST_MODEL,
-            max_tokens=400,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = msg.content[0].text.strip()
+        raw = _text(msg).strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
@@ -235,7 +239,7 @@ def job_application_advice(
     if not client:
         return None
 
-    prompt = f"""You are a product management career coach.
+    prompt = f"""You are a career coach for ML platform and engineering leadership roles.
 
 Candidate resume (first 2000 chars): {resume_text[:2000]}
 
@@ -261,10 +265,10 @@ Respond in raw JSON (no markdown):
     try:
         msg = client.messages.create(
             model=_FAST_MODEL,
-            max_tokens=600,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = msg.content[0].text.strip()
+        raw = _text(msg).strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
@@ -294,7 +298,7 @@ def chat(
         return None
 
     system_parts = [
-        "You are a product management career coach helping a candidate improve their resume and job search.",
+        "You are a career coach for ML platform and engineering leadership roles helping a candidate improve their resume and job search.",
         "Be specific, concise, and actionable. Reference the candidate's actual resume content when making suggestions.",
         "When suggesting resume edits, always show the full rewritten bullet — not vague advice.",
     ]
@@ -317,11 +321,11 @@ def chat(
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=1000,
+            max_tokens=16000,
             system=system_prompt,
             messages=messages,
         )
-        return msg.content[0].text
+        return _text(msg)
     except Exception as exc:
         return f"Error: {exc}"
 
@@ -352,10 +356,10 @@ Resume:
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=2000,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return msg.content[0].text.strip()
+        return _text(msg).strip()
     except Exception as exc:
         return None
 
@@ -375,7 +379,7 @@ def stream_chat(
         return
 
     system_parts = [
-        "You are a product management career coach helping a candidate improve their resume and job search.",
+        "You are a career coach for ML platform and engineering leadership roles helping a candidate improve their resume and job search.",
         "Be specific, concise, and actionable. Reference the candidate's actual resume content when making suggestions.",
         "When suggesting resume edits, show the FULL rewritten bullet or section — not vague advice.",
         "When you propose a specific rewrite wrap it in <suggestion> tags so the UI can offer a one-click apply button.",
@@ -398,7 +402,7 @@ def stream_chat(
     try:
         with client.messages.stream(
             model=_SMART_MODEL,
-            max_tokens=1200,
+            max_tokens=16000,
             system="\n".join(system_parts),
             messages=messages,
         ) as stream:
@@ -454,10 +458,10 @@ Respond in raw JSON only (no markdown):
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=600,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = msg.content[0].text.strip()
+        raw = _text(msg).strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
@@ -500,7 +504,7 @@ def generate_resume(
             lines.append(f"{role}: {m['content'][:300]}")
         convo_summary = "\n".join(lines)
 
-    prompt = f"""You are a professional resume writer for product managers.
+    prompt = f"""You are a professional resume writer for ML engineers and engineering managers.
 
 Rewrite the resume below, incorporating all improvements discussed in the conversation.
 Produce a clean, complete, ATS-friendly resume ready to send.
@@ -525,10 +529,10 @@ Write the full updated resume now:"""
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=3000,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return msg.content[0].text.strip()
+        return _text(msg).strip()
     except Exception as exc:
         return None
 
@@ -563,7 +567,7 @@ def aggregate_resume_suggestions(
 
     skills_str = "\n".join(f"- {s['skill']} (missing in {s['count']} jobs)" for s in top_missing_skills[:15])
 
-    prompt = f"""You are a product management career coach doing a portfolio-level resume review.
+    prompt = f"""You are a career coach for ML platform and engineering leadership roles doing a portfolio-level resume review.
 
 Candidate resume (first 2500 chars):
 {resume_text[:2500]}
@@ -596,10 +600,10 @@ Respond in raw JSON (no markdown):
     try:
         msg = client.messages.create(
             model=_SMART_MODEL,
-            max_tokens=1200,
+            max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = msg.content[0].text.strip()
+        raw = _text(msg).strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):

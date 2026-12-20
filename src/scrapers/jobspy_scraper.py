@@ -1,12 +1,11 @@
 """Job scraper powered by python-jobspy.
 
-Supports LinkedIn, Indeed, Glassdoor, and ZipRecruiter.
-LinkedIn authenticated scraping is enabled when LINKEDIN_EMAIL / LINKEDIN_PASSWORD
-are present in the environment (via .env).
+Supports LinkedIn, Indeed, Glassdoor, and ZipRecruiter (public listings only).
 """
 import datetime
 import hashlib
 import os
+import re
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -17,17 +16,35 @@ load_dotenv()
 # Sites supported by jobspy
 SUPPORTED_SITES = ["linkedin", "indeed", "glassdoor", "zip_recruiter"]
 
-# Product-focused search terms (defaults)
-DEFAULT_PRODUCT_TERMS = [
-    "product manager",
-    "senior product manager",
-    "principal product manager",
-    "director of product",
-    "VP of product",
-    "head of product",
-    "group product manager",
-    "product lead",
+# Target roles (defaults)
+DEFAULT_TERMS = [
+    "staff machine learning engineer",
+    "machine learning platform",
+    "mlops engineer",
+    "ml infrastructure",
+    "engineering manager machine learning",
+    "machine learning lead",
+    "engineering manager",
+    "engineering lead",
 ]
+
+# (location, remote_only): AB and BC on-site/hybrid, plus Canada-wide remote
+DEFAULT_LOCATIONS = [
+    ("Alberta, Canada", False),
+    ("British Columbia, Canada", False),
+    ("Canada", True),
+]
+
+
+# A job must mention one of these to count: filters out civil/mechanical "engineering lead" roles.
+_RELEVANT = re.compile(
+    r"\b(machine learning|mlops|kubernetes|python|software engineering|distributed systems|data platform)\b",
+    re.IGNORECASE,
+)
+
+
+def is_relevant(job: dict) -> bool:
+    return bool(_RELEVANT.search(f"{job.get('title', '')} {job.get('description') or ''}"))
 
 
 def _make_job_id(site: str, url: str, title: str, company: str) -> str:
@@ -58,12 +75,12 @@ def _safe_float(val) -> Optional[float]:
 
 def search_jobs(
     search_term: str,
-    location: str = "United States",
+    location: str = "Canada",
     sites: list[str] | None = None,
     results_wanted: int = 50,
     hours_old: int = 168,  # 1 week default
     remote_only: bool = False,
-    country_indeed: str = "usa",
+    country_indeed: str = "canada",
     linkedin_fetch_description: bool = True,
 ) -> list[dict]:
     """
@@ -74,8 +91,6 @@ def search_jobs(
     if sites is None:
         sites = SUPPORTED_SITES
 
-    linkedin_email = os.getenv("LINKEDIN_EMAIL")
-    linkedin_password = os.getenv("LINKEDIN_PASSWORD")
     proxy = os.getenv("PROXY")
 
     kwargs = dict(
@@ -84,13 +99,10 @@ def search_jobs(
         location=location,
         results_wanted=results_wanted,
         hours_old=hours_old,
+        is_remote=remote_only,
         country_indeed=country_indeed,
         linkedin_fetch_description=linkedin_fetch_description,
     )
-
-    if linkedin_email and linkedin_password:
-        kwargs["linkedin_email"] = linkedin_email
-        kwargs["linkedin_password"] = linkedin_password
 
     if proxy:
         kwargs["proxies"] = [proxy]
@@ -120,7 +132,7 @@ def search_jobs(
             "is_remote": bool(row.get("is_remote", False)),
             "salary_min": _safe_float(row.get("min_amount")),
             "salary_max": _safe_float(row.get("max_amount")),
-            "salary_currency": str(row.get("currency", "USD") or "USD"),
+            "salary_currency": str(row.get("currency") or "CAD"),
             "salary_interval": str(row.get("interval", "") or "").strip() or None,
             "description": str(row.get("description", "") or "").strip() or None,
             "job_url": url or None,
@@ -131,41 +143,47 @@ def search_jobs(
     return jobs
 
 
-def search_product_jobs(
-    location: str = "United States",
+def search_default_jobs(
+    location: str | None = None,
     sites: list[str] | None = None,
     results_per_term: int = 25,
     hours_old: int = 168,
     remote_only: bool = False,
-    extra_terms: list[str] | None = None,
+    terms: list[str] | None = None,
 ) -> list[dict]:
     """
-    Run searches across all default product management titles.
+    Run each term (default: DEFAULT_TERMS) across DEFAULT_LOCATIONS (or one given location).
     Deduplicates by job_id before returning.
     """
-    terms = list(DEFAULT_PRODUCT_TERMS)
-    if extra_terms:
-        terms.extend(extra_terms)
+    terms = terms or DEFAULT_TERMS
+    locations = [(location, remote_only)] if location else DEFAULT_LOCATIONS
 
     seen: set[str] = set()
     all_jobs: list[dict] = []
 
     for term in terms:
-        try:
-            results = search_jobs(
-                search_term=term,
-                location=location,
-                sites=sites,
-                results_wanted=results_per_term,
-                hours_old=hours_old,
-                remote_only=remote_only,
-            )
+        for loc, remote in locations:
+            try:
+                results = search_jobs(
+                    search_term=term,
+                    location=loc,
+                    sites=sites,
+                    results_wanted=results_per_term,
+                    hours_old=hours_old,
+                    remote_only=remote,
+                )
+            except RuntimeError as exc:
+                # Surface errors without aborting the whole run
+                print(f"[warn] term='{term}' location='{loc}': {exc}")
+                continue
             for job in results:
+                # LinkedIn ignores is_remote, so drop non-remote hits from the remote pass
+                if remote and not job.get("is_remote"):
+                    continue
+                if not is_relevant(job):
+                    continue
                 if job["job_id"] not in seen:
                     seen.add(job["job_id"])
                     all_jobs.append(job)
-        except RuntimeError as exc:
-            # Surface errors without aborting the whole run
-            print(f"[warn] term='{term}': {exc}")
 
     return all_jobs

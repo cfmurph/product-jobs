@@ -24,7 +24,8 @@ from src.tracker.stats import (
 )
 from src.resume.gap import analyse_gap_from_job
 from src.classifier.skills import skills_from_db
-from src.scrapers.jobspy_scraper import search_jobs, search_product_jobs, SUPPORTED_SITES
+from src.classifier.level import LEVELS
+from src.scrapers.jobspy_scraper import search_default_jobs, SUPPORTED_SITES
 from src.agent import claude as agent
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
@@ -119,6 +120,7 @@ def job_list():
         status=status,
         site=site,
         level=level,
+        levels=LEVELS,
         remote=remote,
         min_score=min_score_raw or "",
         search=search or "",
@@ -200,7 +202,7 @@ def search_page():
 
     if request.method == "POST":
         term = request.form.get("term", "").strip()
-        location = request.form.get("location", "United States").strip()
+        location = request.form.get("location", "").strip() or None
         sites_raw = request.form.getlist("sites")
         remote = request.form.get("remote") == "1"
         results_n = int(request.form.get("results", 25))
@@ -210,23 +212,14 @@ def search_page():
         sites = sites_raw if sites_raw else None
 
         try:
-            if term:
-                raw = search_jobs(
-                    search_term=term,
-                    location=location,
-                    sites=sites,
-                    results_wanted=results_n,
-                    hours_old=hours_old,
-                    remote_only=remote,
-                )
-            else:
-                raw = search_product_jobs(
-                    location=location,
-                    sites=sites,
-                    results_per_term=results_n,
-                    hours_old=hours_old,
-                    remote_only=remote,
-                )
+            raw = search_default_jobs(
+                terms=[term] if term else None,
+                location=location,
+                sites=sites,
+                results_per_term=results_n,
+                hours_old=hours_old,
+                remote_only=remote,
+            )
 
             if save_results and raw:
                 from src.tracker.jobs import upsert_jobs
@@ -478,7 +471,7 @@ def api_suggest_inline():
     data = request.get_json()
     resume_text = data.get("resume_text") or ""
     selected_text = (data.get("selected_text") or "").strip()
-    instruction = (data.get("instruction") or "Improve this bullet for a product manager resume").strip()
+    instruction = (data.get("instruction") or "Improve this resume bullet").strip()
     job_id = data.get("job_id")
 
     if not selected_text:

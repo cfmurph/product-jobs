@@ -14,7 +14,7 @@ venv/
 env/
 .pytest_cache/
 .mypy_cache/
-data/jobs.db
+data/*.db
 data/resumes/
 exports/
 *.csv

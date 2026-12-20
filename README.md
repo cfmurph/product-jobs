@@ -39,7 +39,7 @@ pip install -r requirements.txt
 
 ```bash
 cp .env.example .env
-# Add LINKEDIN_EMAIL + LINKEDIN_PASSWORD for authenticated scraping
+# Add ANTHROPIC_API_KEY for AI suggestions
 ```
 
 ### 3. Launch the web UI
@@ -183,14 +183,11 @@ python main.py stats         Funnel stats + response rates by site/level
 
 | | Without | With |
 |---|---|---|
-| **LinkedIn creds** | Public listings only | Authenticated scraping → more results, descriptions included |
 | **Resume** | No scoring or gap analysis | Full match scoring, gap analysis, top gaps dashboard |
 | **`ANTHROPIC_API_KEY`** | Keyword-only scoring and gap list | AI bullet rewrites, semantic scoring, application advice |
 
 Add to `.env`:
 ```
-LINKEDIN_EMAIL=you@example.com
-LINKEDIN_PASSWORD=yourpassword
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 

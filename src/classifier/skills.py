@@ -28,6 +28,16 @@ TECHNICAL_SKILLS: list[str] = [
     "figma", "sketch", "invision", "prototyping", "wireframing",
     "html", "css", "javascript", "react", "ios", "android",
     "aws", "gcp", "azure", "cloud",
+    # ML platform / MLOps
+    "kubernetes", "docker", "terraform", "helm", "ci/cd", "github actions", "argo",
+    "kubeflow", "mlflow", "sagemaker", "vertex ai", "databricks", "ray", "feature store",
+    "model serving", "model registry", "model monitoring", "drift", "observability",
+    "kafka", "flink", "streaming", "data pipelines", "etl", "dagster",
+    "pytorch", "tensorflow", "scikit-learn", "xgboost", "lightgbm",
+    "golang", "java", "scala", "rust", "fastapi", "grpc", "microservices",
+    "distributed systems", "gpu", "cuda", "inference", "rag", "vector database",
+    "fine-tuning", "embeddings", "prometheus", "grafana", "linux",
+    "openshift", "langchain", "elasticsearch", "mongodb", "typescript",
 ]
 
 PROCESS_SKILLS: list[str] = [
@@ -41,6 +51,9 @@ PROCESS_SKILLS: list[str] = [
     "product strategy", "product vision", "product thinking",
     "requirements gathering", "product requirements", "prd",
     "feature definition", "acceptance criteria",
+    "system design", "architecture", "code review", "technical roadmap",
+    "hiring", "performance management", "incident management", "on-call",
+    "sla", "slo", "capacity planning", "technical debt", "budget",
 ]
 
 DOMAIN_SKILLS: list[str] = [
@@ -55,12 +68,16 @@ DOMAIN_SKILLS: list[str] = [
     "data platform", "infrastructure",
     "growth", "growth product", "monetisation", "monetization",
     "international", "localization", "globalization",
+    "credit risk", "fraud", "risk management", "lending", "underwriting",
+    "anomaly detection", "forecasting", "recommendation", "telecom",
+    "regulated", "compliance", "model risk",
 ]
 
 SOFT_SKILLS: list[str] = [
     "stakeholder management", "stakeholder alignment", "executive communication",
     "cross-functional", "cross functional", "collaboration",
     "leadership", "team leadership", "people management", "mentoring", "coaching",
+    "managing managers", "team building", "career development",
     "communication", "written communication", "presentation skills",
     "influence without authority", "influencing",
     "strategic thinking", "problem solving", "critical thinking",

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-product-jobs — CLI for finding and tracking product management jobs.
+product-jobs — CLI for finding and tracking jobs.
 
 Usage examples:
   python main.py search --help
-  python main.py search --term "senior product manager" --location "San Francisco, CA"
+  python main.py search --term "staff mlops engineer" --location "Calgary, AB"
   python main.py search --remote --sites linkedin indeed
   python main.py list
   python main.py list --status saved --min-score 30
@@ -29,7 +29,7 @@ from rich import box
 
 load_dotenv(override=False)  # load .env but don't override vars already in the environment
 
-from src.scrapers.jobspy_scraper import search_jobs, search_product_jobs, SUPPORTED_SITES
+from src.scrapers.jobspy_scraper import search_default_jobs, SUPPORTED_SITES
 from src.tracker.jobs import (
     upsert_jobs, get_jobs, update_job_status, add_note, delete_job,
     add_resume, get_active_resume, export_to_csv, export_to_json,
@@ -124,7 +124,7 @@ def _print_jobs_table(jobs, title: str = "Jobs") -> None:
 
 @click.group()
 def cli():
-    """product-jobs: search, track, and score product management jobs."""
+    """product-jobs: search, track, and score jobs against your resume."""
 
 
 # ---------------------------------------------------------------------------
@@ -133,9 +133,9 @@ def cli():
 
 @cli.command()
 @click.option("--term", "-t", multiple=True,
-              help="Search term(s). Defaults to a curated list of PM titles.")
-@click.option("--location", "-l", default="United States",
-              show_default=True, help="Location filter.")
+              help="Search term(s). Defaults to ML platform / ML and engineering manager titles.")
+@click.option("--location", "-l", default=None,
+              help="Location filter. Default: Alberta, British Columbia, and Canada-wide remote.")
 @click.option("--sites", "-s", multiple=True,
               type=click.Choice(SUPPORTED_SITES, case_sensitive=False),
               help="Job boards to search (default: all).")
@@ -148,34 +148,18 @@ def cli():
 @click.option("--no-save", is_flag=True, default=False,
               help="Print results without saving to database.")
 def search(term, location, sites, results, hours_old, remote, no_save):
-    """Search job boards for product management roles."""
+    """Search job boards for the target roles."""
     sites_list = list(sites) if sites else None
 
     with console.status("[bold green]Searching job boards…[/bold green]"):
-        if term:
-            all_jobs = []
-            seen: set[str] = set()
-            for t in term:
-                found = search_jobs(
-                    search_term=t,
-                    location=location,
-                    sites=sites_list,
-                    results_wanted=results,
-                    hours_old=hours_old,
-                    remote_only=remote,
-                )
-                for j in found:
-                    if j["job_id"] not in seen:
-                        seen.add(j["job_id"])
-                        all_jobs.append(j)
-        else:
-            all_jobs = search_product_jobs(
-                location=location,
-                sites=sites_list,
-                results_per_term=results,
-                hours_old=hours_old,
-                remote_only=remote,
-            )
+        all_jobs = search_default_jobs(
+            terms=list(term) or None,
+            location=location,
+            sites=sites_list,
+            results_per_term=results,
+            hours_old=hours_old,
+            remote_only=remote,
+        )
 
     console.print(f"[green]Found {len(all_jobs)} unique job(s).[/green]")
 
